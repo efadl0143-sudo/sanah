@@ -526,6 +526,18 @@ function copyText(txt, okMsg){
     ta.remove();
   }
 }
+function sendToOwner(link, name){
+  var text='سيبلي كلمة يا '+name+' 🤍';
+  var wa='https://wa.me/?text='+encodeURIComponent(text+'\n'+link);
+  if(navigator.share){
+    navigator.share({title:'رسالة لـ'+name, text:text, url:link}).catch(function(err){
+      if(err && err.name==='AbortError') return;
+      window.open(wa, '_blank');
+    });
+  } else {
+    window.open(wa, '_blank');
+  }
+}
 function shareOrCopy(url, text, title){
   if(navigator.share){
     navigator.share({title:title||'صفحة السنة', text:text, url:url}).catch(function(){});
@@ -874,9 +886,9 @@ function pageCard(p){
           return '<div class="letter-locked"><div class="lk">🔒</div><div><b>رسالة من '+(l.anon?'مجهول':esc(l.name||'حد بيحبك'))+'</b>'+
                  '<span>بتفتح '+dLabel(p.reveal)+'</span></div></div>';
         }).join('')+'</div>'
-      : '<div class="empty" style="margin-top:18px"><b>لسه مفيش رسائل</b>ابعت اللينك الأول، والرسائل هتبدأ تنزل هنا.</div>';
+      : '<div class="empty" style="margin-top:18px"><b>مفيش رسايل لسه</b>لما حد يكتبلك، هيبعتلك لينك — افتحه وهتلاقيها هنا.</div>';
   } else if(!letters.length){
-    inbox = '<div class="empty" style="margin-top:18px"><b>مفيش رسائل لسه</b>الصفحة اتفتحت، بس محدش كتب.</div>';
+    inbox = '<div class="empty" style="margin-top:18px"><b>مفيش رسايل لسه</b>لما حد يكتبلك، هيبعتلك لينك — افتحه وهتلاقيها هنا.</div>';
   } else {
     inbox = '<div class="inbox"><div class="inbox-head"><h2>الرسائل ('+letters.length+')</h2>'+
       '<a class="btn btn-primary btn-sm" href="#/read/'+p.id+'">افتح الرسائل</a></div></div>';
@@ -889,7 +901,7 @@ function pageCard(p){
       '<div class="badge'+(opened?' open':'')+'">'+(opened?'مفتوحة':'مقفولة لحد '+dLabel(p.reveal))+'</div>'+
     '</div>'+
     '<div class="link-box"><input value="'+esc(link)+'" readonly onclick="this.select()">'+
-      '<button class="btn btn-ghost btn-sm" data-act="copy" data-id="'+p.id+'">نسخ</button></div>'+
+      '<button class="btn btn-ghost btn-sm" data-act="copy" data-id="'+p.id+'">انسخ اللينك</button></div>'+
     '<div class="stat-row">'+
       '<div class="stat"><b>'+letters.length+'</b><span>رسالة</span></div>'+
       '<div class="stat"><b>'+people+'</b><span>باسمهم</span></div>'+
@@ -995,15 +1007,13 @@ function showSealed(d, link){
       '<div class="envbig">✉️</div>'+
       '<h2>رسالتك اتقفلت</h2>'+
       '<p>ابعت اللينك ده لـ '+esc(d.n)+'. رسالتك جواه، ومش هتتقرا غير '+(Date.now()>=d.r?'دلوقتي':'يوم '+dLabel(d.r))+'.</p>'+
-      '<button class="btn btn-primary btn-block" id="v-share" style="margin-bottom:9px">ابعت الرسالة</button>'+
-      '<a class="btn btn-ghost btn-block" href="'+wa+'" target="_blank" rel="noopener" style="margin-bottom:9px">واتساب</a>'+
-      '<button class="btn btn-quiet btn-block" id="v-copy">انسخ اللينك</button>'+
+      '<button class="btn btn-primary btn-block" id="v-share" style="margin-bottom:9px">ابعت الرسالة لـ '+esc(d.n)+'</button>'+
+      '<button class="btn btn-quiet btn-block" id="v-copy" style="margin-bottom:9px">انسخ اللينك</button>'+
+      '<div style="text-align:center;color:rgba(246,239,233,.55);font-size:13px;line-height:1.7;margin-bottom:4px">لو مفيش واتساب، انسخ اللينك وابعته لصاحب الصفحة.</div>'+
       '<div class="warn" style="text-align:center"><b style="color:#FFC6A8">متقفلش الصفحة قبل ما تبعت</b> — مفيش نسخة تانية من الرسالة.<br>'+
         'الرسالة متقفلة جوّه اللينك ومش ظاهرة لحد، وصاحب الصفحة بيفتحها في صندوقه.</div>'+
     '</div>';
-  $('#v-share').addEventListener('click', function(){
-    shareOrCopy(link, 'سيبلي كلمة يا '+d.n+' 🤍', 'رسالة لـ'+d.n);
-  });
+  $('#v-share').addEventListener('click', function(){ sendToOwner(link, d.n); });
   $('#v-copy').addEventListener('click', function(){ copyText(link, 'اللينك اتنسخ'); });
   window.scrollTo({top:0, behavior:'smooth'});
 }
