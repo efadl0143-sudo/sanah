@@ -391,6 +391,38 @@ function dLabel(ms){ return fmtD.format(new Date(ms)); }
 function dtLabel(ms){ return fmtDT.format(new Date(ms)); }
 function pad(n){ return n<10 ? '0'+n : ''+n; }
 
+/* ---------- استقبال الرسايل في شيت جوجل ---------- */
+var FORM_POST='https://docs.google.com/forms/d/e/1FAIpQLSdgGcyku0fm6yn-WafksVtMK3IUVyYYIxioG0tuqiWVZ6ydrA/formResponse';
+var F_MSG='entry.1801622120', F_NAME='entry.1302901896', F_PAGE='entry.282319410';
+var SHEET_URL='https://docs.google.com/spreadsheets/d/1nivh7r8n9hK9T7DtDuDW72jItBpgxozVHHCenijSuMA/edit';
+
+/* بيبعت الرسالة لصندوق جوجل من غير ما الزائر يسيب الصفحة */
+function sendToSheet(data){
+  try{
+    var tag='sf'+uid();
+    var fr=document.createElement('iframe');
+    fr.name=tag;
+    fr.style.cssText='position:absolute;width:0;height:0;border:0;opacity:0;pointer-events:none';
+    fr.setAttribute('aria-hidden','true'); fr.setAttribute('tabindex','-1');
+    document.body.appendChild(fr);
+    var f=document.createElement('form');
+    f.action=FORM_POST; f.method='POST'; f.target=tag; f.style.display='none';
+    var vals={};
+    vals[F_MSG]=data.msg||'';
+    vals[F_NAME]=data.name||'';
+    vals[F_PAGE]=data.page||'';
+    Object.keys(vals).forEach(function(k){
+      var i=document.createElement('input');
+      i.type='hidden'; i.name=k; i.value=vals[k];
+      f.appendChild(i);
+    });
+    document.body.appendChild(f);
+    f.submit();
+    setTimeout(function(){ try{ f.remove(); fr.remove(); }catch(e){} }, 10000);
+    return true;
+  }catch(e){ return false; }
+}
+
 /* ---------- تخزين ---------- */
 var LS='sanah.v1';
 function blank(){ return {pages:{}, letters:{}}; }
@@ -886,9 +918,11 @@ function pageCard(p){
           return '<div class="letter-locked"><div class="lk">🔒</div><div><b>رسالة من '+(l.anon?'مجهول':esc(l.name||'حد بيحبك'))+'</b>'+
                  '<span>بتفتح '+dLabel(p.reveal)+'</span></div></div>';
         }).join('')+'</div>'
-      : '<div class="empty" style="margin-top:18px"><b>مفيش رسايل لسه</b>لما حد يكتبلك، هيبعتلك لينك — افتحه وهتلاقيها هنا.</div>';
+      : '<div class="empty" style="margin-top:18px"><b>الرسايل بتتجمع في الشيت</b>كل رسالة بتتكتب على صفحتك بتتسجل في شيت جوجل، والعدد وكل الرسايل هناك.'+
+        '<div style="margin-top:16px"><a class="btn btn-primary btn-sm" href="'+SHEET_URL+'" target="_blank" rel="noopener">افتح شيت الرسايل</a></div></div>';
   } else if(!letters.length){
-    inbox = '<div class="empty" style="margin-top:18px"><b>مفيش رسايل لسه</b>لما حد يكتبلك، هيبعتلك لينك — افتحه وهتلاقيها هنا.</div>';
+    inbox = '<div class="empty" style="margin-top:18px"><b>الرسايل بتتجمع في الشيت</b>كل رسالة بتتكتب على صفحتك بتتسجل في شيت جوجل، والعدد وكل الرسايل هناك.'+
+      '<div style="margin-top:16px"><a class="btn btn-primary btn-sm" href="'+SHEET_URL+'" target="_blank" rel="noopener">افتح شيت الرسايل</a></div></div>';
   } else {
     inbox = '<div class="inbox"><div class="inbox-head"><h2>الرسائل ('+letters.length+')</h2>'+
       '<a class="btn btn-primary btn-sm" href="#/read/'+p.id+'">افتح الرسائل</a></div></div>';
@@ -902,16 +936,19 @@ function pageCard(p){
     '</div>'+
     '<div class="link-box"><input value="'+esc(link)+'" readonly onclick="this.select()">'+
       '<button class="btn btn-ghost btn-sm" data-act="copy" data-id="'+p.id+'">انسخ اللينك</button></div>'+
-    '<div class="stat-row">'+
-      '<div class="stat"><b>'+letters.length+'</b><span>رسالة</span></div>'+
-      '<div class="stat"><b>'+people+'</b><span>باسمهم</span></div>'+
-      '<div class="stat"><b>'+anon+'</b><span>مجهول</span></div>'+
-    '</div>'+
+    (letters.length
+      ? '<div class="stat-row">'+
+          '<div class="stat"><b>'+letters.length+'</b><span>رسالة</span></div>'+
+          '<div class="stat"><b>'+people+'</b><span>باسمهم</span></div>'+
+          '<div class="stat"><b>'+anon+'</b><span>مجهول</span></div>'+
+        '</div>'
+      : '')+
     '<div id="cd-'+p.id+'" class="cd" style="margin-bottom:14px"></div>'+
     '<div class="actions">'+
       '<button class="btn btn-primary btn-sm" data-act="share" data-id="'+p.id+'">ابعت اللينك</button>'+
       '<button class="btn btn-ghost btn-sm" data-act="open" data-id="'+p.id+'">شوف صفحتك</button>'+
       '<button class="btn btn-ghost btn-sm" data-act="copy-short" data-id="'+p.id+'">لينك قصير</button>'+
+      '<a class="btn btn-ghost btn-sm" href="'+SHEET_URL+'" target="_blank" rel="noopener">شيت الرسايل</a>'+
       '<button class="btn btn-ghost btn-sm" data-act="date" data-id="'+p.id+'">غيّر يوم الفتح</button>'+
       '<button class="btn btn-quiet btn-sm" data-act="del" data-id="'+p.id+'">حذف</button>'+
     '</div>'+
@@ -995,26 +1032,33 @@ function wireVisitorForm(d){
     };
     var page = { id:d.id, name:d.n, line:d.l, reveal:d.r, created:d.c||Date.now(), photo:d.ph||null };
     var link = letterLink(letter, page);
-    showSealed(d, link);
+    go.disabled = true; go.textContent = 'بيتبعت…';
+    var sent = sendToSheet({ msg:letter.msg, name: letter.anon ? 'مجهول' : (letter.name||''), page: page.name });
+    showSealed(d, link, sent);
   });
 }
 
-function showSealed(d, link){
+function showSealed(d, link, sent){
   var host=$('#v-form-host');
-  var wa = 'https://wa.me/?text='+encodeURIComponent('سيبلي كلمة يا '+d.n+' 🤍\n'+link);
+  var dayTxt = Date.now()>=d.r ? 'دلوقتي' : 'يوم '+dLabel(d.r);
   host.innerHTML =
     '<div class="sealed">'+
       '<div class="envbig">✉️</div>'+
       '<h2>رسالتك اتقفلت</h2>'+
-      '<p>ابعت اللينك ده لـ '+esc(d.n)+'. رسالتك جواه، ومش هتتقرا غير '+(Date.now()>=d.r?'دلوقتي':'يوم '+dLabel(d.r))+'.</p>'+
-      '<button class="btn btn-primary btn-block" id="v-share" style="margin-bottom:9px">ابعت الرسالة لـ '+esc(d.n)+'</button>'+
-      '<button class="btn btn-quiet btn-block" id="v-copy" style="margin-bottom:9px">انسخ اللينك</button>'+
-      '<div style="text-align:center;color:rgba(246,239,233,.55);font-size:13px;line-height:1.7;margin-bottom:4px">لو مفيش واتساب، انسخ اللينك وابعته لصاحب الصفحة.</div>'+
-      '<div class="warn" style="text-align:center"><b style="color:#FFC6A8">متقفلش الصفحة قبل ما تبعت</b> — مفيش نسخة تانية من الرسالة.<br>'+
-        'الرسالة متقفلة جوّه اللينك ومش ظاهرة لحد، وصاحب الصفحة بيفتحها في صندوقه.</div>'+
+      '<p>'+(sent
+        ? 'وصلت لصندوق '+esc(d.n)+'، ومش هتتقرا غير '+dayTxt+'.'
+        : 'مقدرتش أوصّلها للصندوق دلوقتي. ابعت النسخة اللي تحت على واتساب عشان متضيعش.')+'</p>'+
+      '<button class="btn btn-primary btn-block" id="v-sharepage" style="margin-bottom:9px">ابعت الصفحة لحد تاني</button>'+
+      '<button class="btn btn-quiet btn-block" id="v-backup" style="margin-bottom:9px">'+(sent?'ابعت نسخة على واتساب (احتياطي)':'ابعت نسخة على واتساب')+'</button>'+
+      '<div class="warn" style="text-align:center">'+(sent
+        ? '<b style="color:#FFC6A8">محفوظة ومقفولة</b> — رسالتك متسجلة باسمك ومش ظاهرة لحد، وصاحب الصفحة بيفتحها '+dayTxt+'.'
+        : '<b style="color:#FFC6A8">متقفلش الصفحة</b> — ابعت النسخة على واتساب الأول.')+'</div>'+
     '</div>';
-  $('#v-share').addEventListener('click', function(){ sendToOwner(link, d.n); });
-  $('#v-copy').addEventListener('click', function(){ copyText(link, 'اللينك اتنسخ'); });
+  $('#v-sharepage').addEventListener('click', function(){
+    var p={id:d.id,name:d.n,line:d.l,reveal:d.r,created:d.c||Date.now(),photo:d.ph||null};
+    shareOrCopy(pageLink(p,true), 'سيبلي كلمة يا '+d.n+' 🤍\n', 'صفحة '+d.n);
+  });
+  $('#v-backup').addEventListener('click', function(){ sendToOwner(link, d.n); });
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
