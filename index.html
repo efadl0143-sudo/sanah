@@ -1039,7 +1039,8 @@ function wireVisitorForm(d){
 }
 
 function showSealed(d, link, sent){
-  var host=$('#v-form-host');
+  var host=$('#v-form-host') || document.querySelector('.vcard');
+  if(!host) return;
   var dayTxt = Date.now()>=d.r ? 'دلوقتي' : 'يوم '+dLabel(d.r);
   host.innerHTML =
     '<div class="sealed">'+
